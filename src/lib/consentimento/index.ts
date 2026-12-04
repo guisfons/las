@@ -15,8 +15,11 @@
  *
  * Cada escolha é gravada em três lugares:
  *  1. o cookie las_consentimento, por 12 meses, no navegador da pessoa;
- *  2. o Consent Mode (gtag 'consent' 'update') e o evento
- *     consentimento_atualizado no dataLayer, que libera as tags na hora;
+ *  2. o Consent Mode (gtag 'consent' 'update') e os eventos do dataLayer:
+ *     consentimento_atualizado (toda escolha) e consentimento_analise_liberado
+ *     ou consentimento_marketing_liberado (só quando a categoria passa a valer
+ *     nesta página), que são os acionadores das tags de Clarity, Meta e RD no
+ *     GTM (versão 22). Retirar uma permissão recarrega a página;
  *  3. o registro no WordPress (plugin las-consentimento), que é a prova do
  *     consentimento exigida pela LGPD.
  *
@@ -75,8 +78,28 @@ type JanelaComGtag = Window & {
   gtag?: (...args: unknown[]) => void;
 };
 
+/**
+ * O que já estava liberado quando o GTM rodou nesta página (e o que foi
+ * liberado depois). Serve para avisar o GTM só quando uma categoria passa de
+ * negada a liberada: as tags de terceiros disparam em
+ * consentimento_analise_liberado ou consentimento_marketing_liberado, uma vez,
+ * e não disparam de novo se a pessoa salvar a mesma escolha outra vez.
+ */
+let liberadoNaPagina: { a: boolean; m: boolean } | null = null;
+
+function estadoDaPagina(anterior: Consentimento | null) {
+  if (!liberadoNaPagina) {
+    liberadoNaPagina = { a: !!anterior?.a, m: !!anterior?.m };
+  }
+  return liberadoNaPagina;
+}
+
 /** Repassa a escolha ao Consent Mode e ao dataLayer (o GTM libera as tags na hora). */
-function aplicar(c: Consentimento, acao: Acao) {
+function aplicar(
+  c: Consentimento,
+  acao: Acao,
+  base: { a: boolean; m: boolean },
+) {
   const w = window as JanelaComGtag;
   w.dataLayer = w.dataLayer || [];
   const gtag =
@@ -98,6 +121,10 @@ function aplicar(c: Consentimento, acao: Acao) {
     consentimento_analise: c.a,
     consentimento_marketing: c.m,
   });
+  if (c.a && !base.a)
+    w.dataLayer.push({ event: 'consentimento_analise_liberado' });
+  if (c.m && !base.m)
+    w.dataLayer.push({ event: 'consentimento_marketing_liberado' });
 }
 
 /** Registro da escolha no WordPress. Falha não impede a escolha de valer. */
@@ -137,8 +164,17 @@ export function salvarConsentimento(
   document.cookie = `${COOKIE_CONSENTIMENTO}=${encodeURIComponent(
     JSON.stringify(c),
   )}; Max-Age=${DURACAO_SEGUNDOS}; Path=/; SameSite=Lax${seguro}`;
-  aplicar(c, acao);
+  const base = estadoDaPagina(anterior);
+  // Retirou uma permissão que valia nesta página: Clarity, Meta e RD já estão
+  // carregados e só param com a página recarregada. O registro vai antes
+  // (keepalive), e a recarga já entra sem eles.
+  const retirou = (base.a && !c.a) || (base.m && !c.m);
+  aplicar(c, acao, base);
   registrar(c, acao);
+  liberadoNaPagina = { a: base.a || c.a, m: base.m || c.m };
+  if (retirou) {
+    window.setTimeout(() => window.location.reload(), 300);
+  }
   return c;
 }
 
