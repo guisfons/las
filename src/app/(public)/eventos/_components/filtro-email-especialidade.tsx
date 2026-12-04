@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Bell, Send, CheckCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { NotaPrivacidade } from '@/components/legal/nota-privacidade';
 
 // Plugin "LAS Avisos de Eventos": guarda cada cadastro no admin do WordPress.
 const URL_BACKUP_AVISOS =
@@ -273,6 +274,7 @@ export default function FiltroEmailEspecialidade({
                   </>
                 )}
               </button>
+              <NotaPrivacidade className="mt-2 text-xs" />
             </form>
           )}
         </div>

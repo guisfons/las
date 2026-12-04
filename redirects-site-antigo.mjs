@@ -3,7 +3,7 @@
 // Ordem importa: as regras de /project/ específicas vêm antes da regra geral.
 const siteAntigo = [
   ["/las-brasil-las-academy", "/educacao"],
-  ["/politica-de-privacidade", "/"],
+  ["/politica-de-privacidade", "/aviso-de-privacidade"],
   ["/pagina-em-construcao", "/"],
   ["/newsroom", "/blog"],
   ["/biologicos", "/produtos?specialty=Ortopedia"],

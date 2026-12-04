@@ -6,6 +6,7 @@ import Icon from '@/shared/icon/icon';
 import Image from 'next/image';
 
 import { WPPageHomeAcf } from '@/lib/types/pages';
+import { NotaPrivacidade } from '@/components/legal/nota-privacidade';
 
 export default function Contact({
   acfData,
@@ -80,6 +81,8 @@ export default function Contact({
           >
             Enviar mensagem <Icon name="arrow_right" />
           </Button>
+
+          <NotaPrivacidade className="mt-3" />
 
           <Image
             src={image}

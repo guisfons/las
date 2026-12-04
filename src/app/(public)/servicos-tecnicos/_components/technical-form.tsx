@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 import { WPPageTechnicalAcf } from '@/lib/types/pages';
+import { NotaPrivacidade } from '@/components/legal/nota-privacidade';
 
 export default function TechnicalForm({
   acfData,
@@ -448,6 +449,7 @@ export default function TechnicalForm({
               <Icon name="arrow_right" />
             </Button>
           </div>
+          <NotaPrivacidade className="text-right" />
         </form>
       </div>
     </section>

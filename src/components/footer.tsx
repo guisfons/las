@@ -8,6 +8,8 @@ import { getAllProducts } from '@/lib/api/products';
 import { mapWPProductToProduct } from '@/lib/utils/product-mapper';
 import { useEffect, useState } from 'react';
 import { getSocialLinks, WPSocialLinks } from '@/lib/api/globals';
+import { BotaoPreferenciasCookies } from './legal/botao-preferencias';
+import { NotaPrivacidade } from './legal/nota-privacidade';
 
 export default function Footer() {
   const [specialities, setSpecialities] = useState<string[]>([]);
@@ -125,6 +127,7 @@ export default function Footer() {
             >
               Enviar
             </Button>
+            <NotaPrivacidade className="mt-3 max-w-96 text-center md:text-left" />
           </form>
 
           <div className="flex flex-col gap-4 font-exo2 text-[#9494A1] font-light text-base mt-2">
@@ -226,6 +229,16 @@ export default function Footer() {
             );
           })}
         </div>
+      </div>
+
+      <div className="w-full flex flex-wrap justify-center md:justify-start gap-x-6 gap-y-2 font-exo2 text-sm font-light text-[#9494A1] pb-2">
+        <Link href="/aviso-de-privacidade" className="hover:text-[#31a1ff]">
+          Aviso de Privacidade
+        </Link>
+        <Link href="/politica-de-cookies" className="hover:text-[#31a1ff]">
+          Política de Cookies
+        </Link>
+        <BotaoPreferenciasCookies className="hover:text-[#31a1ff]" />
       </div>
     </section>
   );

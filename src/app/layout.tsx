@@ -13,6 +13,8 @@ import { JsonLd } from '@/components/json-ld';
 import { organizacao, site } from '@/lib/seo/organizacao';
 import { Toaster } from '@/components/ui/toaster';
 import { MedicaoCliques } from '@/components/medicao-cliques';
+import { AvisoCookies } from '@/components/aviso-cookies';
+import { CONSENT_DEFAULT_SCRIPT } from '@/lib/consentimento';
 
 import QueryProvider from './query-provider';
 
@@ -66,6 +68,14 @@ export default async function LocaleLayout({ children }: Props) {
     // O site é em português. O next-intl veio do modelo com inglês como padrão,
     // e o lang dele escrevia "en" em todas as páginas.
     <html lang="pt-BR">
+      <head>
+        {/* Consentimento (LGPD): tudo negado até a pessoa escolher. Precisa
+            rodar antes do GTM, por isso é script cru no <head>. */}
+        <script
+          id="consentimento-padrao"
+          dangerouslySetInnerHTML={{ __html: CONSENT_DEFAULT_SCRIPT }}
+        />
+      </head>
       <body className={`${exo2.variable} antialiased`}>
         <JsonLd dados={[organizacao, site]} />
         <QueryProvider>
@@ -76,6 +86,7 @@ export default async function LocaleLayout({ children }: Props) {
             {/* </SmoothScrollProvider> */}
             <Toaster />
             <MedicaoCliques />
+            <AvisoCookies />
           </NextIntlClientProvider>
         </QueryProvider>
       </body>

@@ -4,6 +4,7 @@ import Footer from '@/components/footer';
 import { Button, Input } from '@/components/ui';
 import { Textarea } from '@/components/ui/textarea';
 import { WPPageNode } from '@/lib/types/pages';
+import { NotaPrivacidade } from '@/components/legal/nota-privacidade';
 
 interface SejaUmDistribuidorClientProps {
   pageData: WPPageNode | null;
@@ -175,6 +176,7 @@ export default function Home({ pageData }: SejaUmDistribuidorClientProps) {
           >
             Enviar
           </Button>
+          <NotaPrivacidade className="text-right" />
         </form>
       </section>
       <Footer />

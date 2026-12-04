@@ -4,6 +4,7 @@ import { Button, Input } from '@/components/ui';
 import { Textarea } from '@/components/ui/textarea';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { NotaPrivacidade } from '@/components/legal/nota-privacidade';
 
 function FormInner({ formAction }: { formAction: string }) {
   const searchParams = useSearchParams();
@@ -159,6 +160,7 @@ function FormInner({ formAction }: { formAction: string }) {
       >
         Enviar
       </Button>
+      <NotaPrivacidade className="text-right" />
     </form>
   );
 }
