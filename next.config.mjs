@@ -1,5 +1,6 @@
 import createNextIntlPlugin from 'next-intl/plugin';
 import siteAntigo from './redirects-site-antigo.mjs';
+import linksCurtos from './links-curtos.mjs';
 
 const withNextIntl = createNextIntlPlugin();
 
@@ -26,7 +27,10 @@ const nextConfig = {
       ['/produtos/rfa---ablacao-por-radiofrequencia', '/produtos/rfa-ablacao-por-radiofrequencia'],
       ['/produtos/rfa%E2%80%94ablacao-por-radiofrequencia', '/produtos/rfa-ablacao-por-radiofrequencia'],
     ];
-    return [...antigos, ...siteAntigo].map(([source, destination]) => ({ source, destination, permanent: true }));
+    return [
+      ...[...antigos, ...siteAntigo].map(([source, destination]) => ({ source, destination, permanent: true })),
+      ...linksCurtos.map(([source, destination]) => ({ source, destination, permanent: false })),
+    ];
   },
   async rewrites() {
     return [
