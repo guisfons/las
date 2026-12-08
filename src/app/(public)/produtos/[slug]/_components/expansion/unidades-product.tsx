@@ -3,13 +3,28 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
-import type { MapaUnidades } from './unidades/tipos';
+import type { Clinic, MapaUnidades } from './unidades/tipos';
 
 const COLOR_ACTIVE = '#1a5fa8';
 const COLOR_ACTIVE_HOVER = '#1e74d0';
 const COLOR_SELECTED = '#0d3d6e';
 const COLOR_INACTIVE = '#b8cfe0';
 const COLOR_INACTIVE_HOVER = '#9ab5ca';
+
+/** Busca da clínica no Google Maps. Sem endereço cadastrado, não há link. */
+function linkGoogleMaps(clinic: Clinic, estado: string): string | null {
+  if (!clinic.address.trim()) return null;
+  const busca = [
+    clinic.name,
+    clinic.address,
+    clinic.city || estado,
+    clinic.cep.replace(/^CEP:\s*/i, ''),
+  ]
+    .map((parte) => parte.trim())
+    .filter(Boolean)
+    .join(', ');
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(busca)}`;
+}
 
 export default function UnidadesProduct({ mapa }: { mapa: MapaUnidades }) {
   const ACTIVE_STATES = Object.keys(mapa.estados);
@@ -44,6 +59,10 @@ export default function UnidadesProduct({ mapa }: { mapa: MapaUnidades }) {
     onMouseEnter: () => setHoveredState(uf),
     onMouseLeave: () => setHoveredState(null),
   });
+
+  const estadosEmOrdem = Object.entries(mapa.estados)
+    .filter(([, estado]) => estado.clinics.length > 0)
+    .sort(([, a], [, b]) => a.name.localeCompare(b.name, 'pt-BR'));
 
   const selectedData = selectedState ? mapa.estados[selectedState] : null;
 
@@ -288,33 +307,29 @@ export default function UnidadesProduct({ mapa }: { mapa: MapaUnidades }) {
 
         {/* Info Panel */}
         <div className="w-full lg:w-1/2">
-          {!selectedState && (
-            <div className="flex flex-col items-center justify-center h-64 text-center border-2 border-dashed border-[#b8cfe0] rounded-2xl bg-[#f8fbfe]">
-              <svg
-                className="w-12 h-12 mb-3 text-[#b8cfe0]"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+          {/* Lista de estados: mesma função do mapa, com alvo fácil de tocar */}
+          <div
+            role="group"
+            aria-label="Selecione um estado"
+            className="flex flex-wrap gap-2 mb-6"
+          >
+            {estadosEmOrdem.map(([uf, estado]) => (
+              <button
+                key={uf}
+                type="button"
+                aria-pressed={selectedState === uf}
+                onClick={() => handleStateClick(uf)}
+                className={cn(
+                  'min-h-11 px-4 rounded-full border font-exo2 text-sm font-semibold transition-colors',
+                  selectedState === uf
+                    ? 'bg-[#0d3d6e] border-[#0d3d6e] text-white'
+                    : 'bg-white border-[#b8cfe0] text-[#1a5fa8] hover:border-[#1a5fa8]',
+                )}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                />
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-              </svg>
-              <p className="font-exo2 font-semibold text-[#1a5fa8] text-base">
-                Selecione um estado
-              </p>
-              <p className="font-exo2 text-sm text-label mt-1">{mapa.vazio}</p>
-            </div>
-          )}
+                {estado.name} ({estado.clinics.length})
+              </button>
+            ))}
+          </div>
 
           {selectedData && (
             <div>
@@ -343,139 +358,153 @@ export default function UnidadesProduct({ mapa }: { mapa: MapaUnidades }) {
                     'max-h-[640px] overflow-y-auto pr-2',
                 )}
               >
-                {selectedData.clinics.map((clinic, idx) => (
-                  <div
-                    key={idx}
-                    className={cn(
-                      'border border-[#d1e4f5] rounded-xl p-5 bg-white shadow-sm',
-                      'hover:border-[#1a5fa8] hover:shadow-md transition-all duration-200',
-                    )}
-                  >
-                    <p className="font-exo2 font-bold text-[#1a5fa8] text-base mb-1">
-                      {clinic.name}
-                    </p>
-                    {clinic.city && (
-                      <p className="font-exo2 text-xs font-semibold text-label uppercase tracking-wide mb-3">
-                        {clinic.city}
+                {selectedData.clinics.map((clinic, idx) => {
+                  const linkMaps = linkGoogleMaps(clinic, selectedData.name);
+                  return (
+                    <div
+                      key={idx}
+                      className="border border-[#d1e4f5] rounded-xl p-5 bg-white"
+                    >
+                      <p className="font-exo2 font-bold text-[#272833] text-base mb-1">
+                        {clinic.name}
                       </p>
-                    )}
+                      {clinic.city && (
+                        <p className="font-exo2 text-xs font-semibold text-label uppercase tracking-wide mb-3">
+                          {clinic.city}
+                        </p>
+                      )}
 
-                    {clinic.doctors && clinic.doctors.length > 0 && (
-                      <p className="font-exo2 text-sm text-[#272833] -mt-1 mb-3">
-                        {clinic.doctors.join(' · ')}
-                      </p>
-                    )}
+                      {clinic.doctors && clinic.doctors.length > 0 && (
+                        <p className="font-exo2 text-sm text-[#272833] -mt-1 mb-3">
+                          {clinic.doctors.join(' · ')}
+                        </p>
+                      )}
 
-                    <div className="flex flex-col gap-2">
-                      {/* Address */}
-                      {(clinic.address || clinic.cep) && (
-                        <div className="flex items-start gap-2">
-                          <svg
-                            className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#1a5fa8]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                            />
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                            />
-                          </svg>
-                          <div>
-                            <p className="font-exo2 text-sm text-[#272833]">
-                              {clinic.address}
-                            </p>
-                            <p className="font-exo2 text-xs text-label">
-                              {clinic.cep}
-                            </p>
+                      <div className="flex flex-col gap-2">
+                        {/* Address */}
+                        {(clinic.address || clinic.cep) && (
+                          <div className="flex items-start gap-2">
+                            <svg
+                              className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#1a5fa8]"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                              />
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                              />
+                            </svg>
+                            <div>
+                              <p className="font-exo2 text-sm text-[#272833]">
+                                {clinic.address}
+                              </p>
+                              <p className="font-exo2 text-xs text-label">
+                                {clinic.cep}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      )}
+                        )}
 
-                      {/* Phone */}
-                      {clinic.phone && (
-                        <div className="flex items-center gap-2">
-                          <svg
-                            className="w-4 h-4 flex-shrink-0 text-[#1a5fa8]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                            />
-                          </svg>
+                        {/* Google Maps */}
+                        {linkMaps && (
                           <a
-                            href={`tel:${clinic.phone.replace(/\D/g, '')}`}
-                            className="font-exo2 text-sm text-[#272833] hover:text-[#1a5fa8] transition-colors"
-                          >
-                            {clinic.phone}
-                          </a>
-                        </div>
-                      )}
-
-                      {/* Email */}
-                      {clinic.email && (
-                        <div className="flex items-center gap-2">
-                          <svg
-                            className="w-4 h-4 flex-shrink-0 text-[#1a5fa8]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                            />
-                          </svg>
-                          <a
-                            href={`mailto:${clinic.email}`}
-                            className="font-exo2 text-sm text-[#272833] hover:text-[#1a5fa8] transition-colors break-all"
-                          >
-                            {clinic.email}
-                          </a>
-                        </div>
-                      )}
-
-                      {/* Waze */}
-                      {clinic.waze && (
-                        <div className="mt-1">
-                          <a
-                            href={clinic.waze}
+                            href={linkMaps}
+                            data-cta="como_chegar"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 text-sm font-exo2 font-semibold text-[#33ccff] hover:text-[#00aade] transition-colors"
+                            aria-label={`Ver ${clinic.name} no Google Maps`}
+                            className="inline-flex items-center self-start min-h-11 px-4 mt-1 rounded-full border border-[#1a5fa8] font-exo2 text-sm font-semibold text-[#1a5fa8] hover:bg-[#1a5fa8] hover:text-white transition-colors"
                           >
-                            <svg
-                              className="w-4 h-4"
-                              viewBox="0 0 24 24"
-                              role="img"
-                              xmlns="http://www.w3.org/2000/svg"
-                              fill="currentColor"
-                            >
-                              <title>Waze icon</title>
-                              <path d="M13.314 1.59c-.225.003-.45.013-.675.03-2.165.155-4.295.924-6.069 2.327-2.194 1.732-3.296 4.325-3.496 7.05h.002c-.093 1.22-.23 2.15-.469 2.63-.238.479-.42.638-1.24.639C.27 14.259-.4 15.612.266 16.482c1.248 1.657 2.902 2.705 4.72 3.364a2.198 2.198 0 00-.033.367 2.198 2.198 0 002.2 2.197 2.198 2.198 0 002.128-1.668c1.307.12 2.607.14 3.824.1.364-.012.73-.045 1.094-.092a2.198 2.198 0 002.127 1.66 2.198 2.198 0 002.2-2.197 2.198 2.198 0 00-.151-.797 12.155 12.155 0 002.303-1.549c2.094-1.807 3.511-4.399 3.302-7.404-.112-1.723-.761-3.298-1.748-4.608-2.143-2.86-5.53-4.309-8.918-4.265zm.366 1.54c.312.008.623.027.933.063 2.48.288 4.842 1.496 6.4 3.577v.001c.829 1.1 1.355 2.386 1.446 3.792v.003c.173 2.477-.965 4.583-2.777 6.147a10.66 10.66 0 01-2.375 1.535 2.198 2.198 0 00-.98-.234 2.198 2.198 0 00-1.934 1.158 9.894 9.894 0 01-1.338.146 27.323 27.323 0 01-3.971-.148 2.198 2.198 0 00-1.932-1.156 2.198 2.198 0 00-1.347.463c-1.626-.553-3.078-1.422-4.155-2.762 1.052-.096 1.916-.6 2.319-1.408.443-.889.53-1.947.625-3.198v-.002c.175-2.391 1.11-4.536 2.92-5.964h.002c1.77-1.402 3.978-2.061 6.164-2.012zm-3.157 4.638c-.688 0-1.252.579-1.252 1.298 0 .72.564 1.297 1.252 1.297.689 0 1.252-.577 1.252-1.297 0-.711-.563-1.298-1.252-1.298zm5.514 0c-.688 0-1.25.579-1.25 1.298-.008.72.554 1.297 1.25 1.297.688 0 1.252-.577 1.252-1.297 0-.711-.564-1.298-1.252-1.298zM9.641 11.78a.72.72 0 00-.588.32.692.692 0 00-.11.54c.345 1.783 2.175 3.129 4.264 3.129h.125c1.056-.032 2.026-.343 2.816-.922.767-.556 1.29-1.316 1.477-2.137a.746.746 0 00-.094-.547.69.69 0 00-.445-.32.714.714 0 00-.867.539c-.22.93-1.299 1.9-2.934 1.94-1.572.046-2.738-.986-2.926-1.956a.72.72 0 00-.718-.586Z" />
-                            </svg>
-                            Abrir no Waze
+                            Ver no mapa
                           </a>
-                        </div>
-                      )}
+                        )}
+
+                        {/* Phone */}
+                        {clinic.phone && (
+                          <div className="flex items-center gap-2">
+                            <svg
+                              className="w-4 h-4 flex-shrink-0 text-[#1a5fa8]"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                              />
+                            </svg>
+                            <a
+                              href={`tel:${clinic.phone.replace(/\D/g, '')}`}
+                              className="font-exo2 text-sm text-[#272833] hover:text-[#1a5fa8] transition-colors"
+                            >
+                              {clinic.phone}
+                            </a>
+                          </div>
+                        )}
+
+                        {/* Email */}
+                        {clinic.email && (
+                          <div className="flex items-center gap-2">
+                            <svg
+                              className="w-4 h-4 flex-shrink-0 text-[#1a5fa8]"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                              />
+                            </svg>
+                            <a
+                              href={`mailto:${clinic.email}`}
+                              className="font-exo2 text-sm text-[#272833] hover:text-[#1a5fa8] transition-colors break-all"
+                            >
+                              {clinic.email}
+                            </a>
+                          </div>
+                        )}
+
+                        {/* Waze */}
+                        {clinic.waze && (
+                          <div className="mt-1">
+                            <a
+                              href={clinic.waze}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-2 text-sm font-exo2 font-semibold text-[#33ccff] hover:text-[#00aade] transition-colors"
+                            >
+                              <svg
+                                className="w-4 h-4"
+                                viewBox="0 0 24 24"
+                                role="img"
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="currentColor"
+                              >
+                                <title>Waze icon</title>
+                                <path d="M13.314 1.59c-.225.003-.45.013-.675.03-2.165.155-4.295.924-6.069 2.327-2.194 1.732-3.296 4.325-3.496 7.05h.002c-.093 1.22-.23 2.15-.469 2.63-.238.479-.42.638-1.24.639C.27 14.259-.4 15.612.266 16.482c1.248 1.657 2.902 2.705 4.72 3.364a2.198 2.198 0 00-.033.367 2.198 2.198 0 002.2 2.197 2.198 2.198 0 002.128-1.668c1.307.12 2.607.14 3.824.1.364-.012.73-.045 1.094-.092a2.198 2.198 0 002.127 1.66 2.198 2.198 0 002.2-2.197 2.198 2.198 0 00-.151-.797 12.155 12.155 0 002.303-1.549c2.094-1.807 3.511-4.399 3.302-7.404-.112-1.723-.761-3.298-1.748-4.608-2.143-2.86-5.53-4.309-8.918-4.265zm.366 1.54c.312.008.623.027.933.063 2.48.288 4.842 1.496 6.4 3.577v.001c.829 1.1 1.355 2.386 1.446 3.792v.003c.173 2.477-.965 4.583-2.777 6.147a10.66 10.66 0 01-2.375 1.535 2.198 2.198 0 00-.98-.234 2.198 2.198 0 00-1.934 1.158 9.894 9.894 0 01-1.338.146 27.323 27.323 0 01-3.971-.148 2.198 2.198 0 00-1.932-1.156 2.198 2.198 0 00-1.347.463c-1.626-.553-3.078-1.422-4.155-2.762 1.052-.096 1.916-.6 2.319-1.408.443-.889.53-1.947.625-3.198v-.002c.175-2.391 1.11-4.536 2.92-5.964h.002c1.77-1.402 3.978-2.061 6.164-2.012zm-3.157 4.638c-.688 0-1.252.579-1.252 1.298 0 .72.564 1.297 1.252 1.297.689 0 1.252-.577 1.252-1.297 0-.711-.563-1.298-1.252-1.298zm5.514 0c-.688 0-1.25.579-1.25 1.298-.008.72.554 1.297 1.25 1.297.688 0 1.252-.577 1.252-1.297 0-.711-.564-1.298-1.252-1.298zM9.641 11.78a.72.72 0 00-.588.32.692.692 0 00-.11.54c.345 1.783 2.175 3.129 4.264 3.129h.125c1.056-.032 2.026-.343 2.816-.922.767-.556 1.29-1.316 1.477-2.137a.746.746 0 00-.094-.547.69.69 0 00-.445-.32.714.714 0 00-.867.539c-.22.93-1.299 1.9-2.934 1.94-1.572.046-2.738-.986-2.926-1.956a.72.72 0 00-.718-.586Z" />
+                              </svg>
+                              Abrir no Waze
+                            </a>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
