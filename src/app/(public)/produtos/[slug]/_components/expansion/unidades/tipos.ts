@@ -6,6 +6,8 @@ export interface Clinic {
   email?: string;
   phone?: string;
   waze?: string;
+  /** Endereço que o Google Maps não encontra: esconde o botão "Ver no mapa". */
+  semMapa?: boolean;
   /** Médicos que atendem na clínica, só com autorização de cada um. */
   doctors?: string[];
 }

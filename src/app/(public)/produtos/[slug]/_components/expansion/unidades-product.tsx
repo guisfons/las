@@ -13,7 +13,7 @@ const COLOR_INACTIVE_HOVER = '#9ab5ca';
 
 /** Busca da clínica no Google Maps. Sem endereço cadastrado, não há link. */
 function linkGoogleMaps(clinic: Clinic, estado: string): string | null {
-  if (!clinic.address.trim()) return null;
+  if (clinic.semMapa || !clinic.address.trim()) return null;
   const busca = [
     clinic.name,
     clinic.address,
