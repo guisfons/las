@@ -1,10 +1,15 @@
 import PageClient from './page-client';
 import { getProductBySlug } from '@/lib/api/products';
+import { getFaqDoProduto } from '@/lib/api/faq';
 import { mapWPProductToProduct } from '@/lib/utils/product-mapper';
 import { notFound } from 'next/navigation';
 import { comMarca } from '@/lib/utils/seo';
 import { JsonLd } from '@/components/json-ld';
-import { dadosDoProduto, descricaoDoProduto } from '@/lib/seo/produto';
+import {
+  dadosDoFaq,
+  dadosDoProduto,
+  descricaoDoProduto,
+} from '@/lib/seo/produto';
 import { OG_PADRAO } from '@/lib/site';
 
 /**
@@ -74,7 +79,10 @@ export async function generateMetadata({
 }
 
 export default async function Page({ params }: { params: { slug: string } }) {
-  const wpProduct = await getProductBySlug(params.slug);
+  const [wpProduct, faq] = await Promise.all([
+    getProductBySlug(params.slug),
+    getFaqDoProduto(params.slug),
+  ]);
 
   if (!wpProduct) {
     notFound();
@@ -84,8 +92,10 @@ export default async function Page({ params }: { params: { slug: string } }) {
 
   return (
     <>
-      <JsonLd dados={dadosDoProduto(product)} />
-      <PageClient initialProduct={product} />
+      <JsonLd
+        dados={[...dadosDoProduto(product), ...dadosDoFaq(product, faq)]}
+      />
+      <PageClient initialProduct={product} faq={faq} />
     </>
   );
 }

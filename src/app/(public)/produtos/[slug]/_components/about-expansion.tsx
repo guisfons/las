@@ -1,5 +1,6 @@
 'use client';
 
+import { Fragment } from 'react';
 import { Product } from '../../_components/card-product';
 import { cn } from '@/lib/utils';
 import GeneralInformationProduct from './expansion/general_information-product';
@@ -10,8 +11,16 @@ import ProductTestimonials from './expansion/product-testimonials';
 import SourceProduct from './expansion/source-product';
 import UnidadesProduct from './expansion/unidades-product';
 import { mapaDoProduto } from './expansion/unidades';
+import FaqProduct from './expansion/faq-product';
+import type { PerguntaFrequente } from '@/lib/api/faq';
 
-export default function AboutExpansion({ product }: { product: Product }) {
+export default function AboutExpansion({
+  product,
+  faq,
+}: {
+  product: Product;
+  faq: PerguntaFrequente[];
+}) {
   const mapa = mapaDoProduto(product.slug);
   const expansion = [
     {
@@ -84,6 +93,22 @@ export default function AboutExpansion({ product }: { product: Product }) {
       ),
     },
   ];
+  const ativas = expansion.filter((el) => el.is_active);
+  // As referências fecham a página; as perguntas entram logo antes delas.
+  const referencias = ativas.filter((el) => el.number === '08');
+  const secoes = ativas.filter((el) => el.number !== '08');
+
+  const secao = (item: (typeof expansion)[number]) => (
+    <Fragment key={item.number}>
+      <div className="flex items-center gap-6 md:gap-16 justify-between">
+        <p className="font-exo2 font-bold text-base md:text-2xl mr-auto">
+          {item.title}
+        </p>
+      </div>
+
+      <div className={cn(`w-full mb-10`)}>{item.content}</div>
+    </Fragment>
+  );
 
   return (
     <>
@@ -102,24 +127,25 @@ export default function AboutExpansion({ product }: { product: Product }) {
           ))}
         </div>
 
-        {expansion
-          .filter((el) => el.is_active)
-          .map((item, idx) => {
-            return (
-              <>
-                <div
-                  key={idx}
-                  className="flex items-center gap-6 md:gap-16 justify-between"
-                >
-                  <p className="font-exo2 font-bold text-base md:text-2xl mr-auto">
-                    {item.title}
-                  </p>
-                </div>
+        {secoes.map(secao)}
 
-                <div className={cn(`w-full mb-10`)}>{item.content}</div>
-              </>
-            );
-          })}
+        {faq.length > 0 && (
+          <section
+            id="perguntas-frequentes"
+            aria-labelledby="titulo-perguntas"
+            className="w-full mb-10 scroll-mt-28"
+          >
+            <h2
+              id="titulo-perguntas"
+              className="font-exo2 font-bold text-base md:text-2xl mb-6"
+            >
+              Perguntas frequentes sobre {product.name}
+            </h2>
+            <FaqProduct faq={faq} />
+          </section>
+        )}
+
+        {referencias.map(secao)}
       </div>
     </>
   );

@@ -1,5 +1,6 @@
 import { urlDoSite } from '@/lib/site';
 import { trilha } from '@/lib/seo/organizacao';
+import type { PerguntaFrequente } from '@/lib/api/faq';
 
 type ProdutoSeo = {
   name: string;
@@ -144,5 +145,32 @@ export function dadosDoProduto(p: ProdutoSeo) {
       ['Produtos', '/produtos'],
       [p.name, `/produtos/${p.slug}`],
     ]),
+  ];
+}
+
+/**
+ * As perguntas frequentes em FAQPage. O Google só mostra o resultado expandido
+ * para poucos sites de governo e saúde; aqui a marcação serve para buscadores e
+ * IAs ligarem cada resposta ao produto. Só entra o que está visível na página.
+ */
+export function dadosDoFaq(
+  p: { slug: string },
+  faq: PerguntaFrequente[],
+): object[] {
+  if (!faq.length) return [];
+  const url = urlDoSite(`/produtos/${p.slug}`);
+  return [
+    {
+      '@type': 'FAQPage',
+      '@id': `${url}#perguntas-frequentes`,
+      url: `${url}#perguntas-frequentes`,
+      inLanguage: 'pt-BR',
+      about: { '@id': `${url}#produto` },
+      mainEntity: faq.map((f) => ({
+        '@type': 'Question',
+        name: f.pergunta,
+        acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+      })),
+    },
   ];
 }
