@@ -24,7 +24,13 @@ export async function getFaqDoProduto(
       next: { revalidate: process.env.NODE_ENV === 'development' ? 0 : 60 },
     });
     if (!res.ok) return [];
-    const dados = (await res.json()) as { faq?: PerguntaFrequente[] };
+    // A hospedagem do WordPress troca o domínio do site pelo dela em toda
+    // resposta, e o e-mail de cotação sairia errado na página.
+    const texto = (await res.text()).replace(
+      /mediumblue-swallow-341910\.hostingersite\.com/g,
+      'lasforlife.com.br',
+    );
+    const dados = JSON.parse(texto) as { faq?: PerguntaFrequente[] };
     return Array.isArray(dados.faq)
       ? dados.faq.filter((f) => f.pergunta && f.resposta)
       : [];
