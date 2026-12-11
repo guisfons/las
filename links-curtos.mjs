@@ -12,6 +12,9 @@ const linksCurtos = [
   ['/clubs-yt', `${LP_CAROLINA_ONLINE}?utm_source=youtube&utm_medium=social&${CAMPANHA_CAROLINA}&utm_content=link-na-legenda`],
   ['/clubs-in', `${LP_CAROLINA_ONLINE}?utm_source=linkedin&utm_medium=social&${CAMPANHA_CAROLINA}&utm_content=link-na-legenda`],
   ['/clubs-fb', `${LP_CAROLINA_ONLINE}?utm_source=facebook&utm_medium=social&${CAMPANHA_CAROLINA}&utm_content=link-na-legenda`],
+  // O botão do modelo de WhatsApp aprovado na Meta (S1a, LASclubs Delage) aponta para a ficha em PDF:
+  // quem clica vai para a página de materiais, que traz a ficha. Vale também para o S6 da mesma régua.
+  ['/wp-content/uploads/2026/12/LAS_Ficha_Oxiplex.pdf', '/lasclubs-delage?utm_source=whatsapp&utm_medium=disparo&utm_campaign=lasclub-gineco-delage-2026-s1a'],
 ];
 
 export default linksCurtos;

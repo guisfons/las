@@ -34,6 +34,8 @@ const nextConfig = {
   },
   async rewrites() {
     return [
+      // Página de materiais do LASclubs da Dra. Carolina Delage (oculta, noindex), em endereço fixo.
+      { source: '/lasclubs-delage', destination: '/lasclubs-delage.html' },
       {
         source: '/wp-content/:path*',
         destination:
